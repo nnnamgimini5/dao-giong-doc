@@ -1,6 +1,6 @@
 {
   "name": "Đạo pro tạo giọng đọc tùy chỉnh",
-  "version": "2.3.0",
-  "releasedAt": "2026-11-25",
-  "notes": "Cài app lên màn hình điện thoại (như game cờ tướng), mở được khi mất mạng. Thêm tab Nhân bản giọng: ghi âm hoặc tải file mẫu, lưu nhiều giọng, đọc chữ bất kỳ bằng giọng đã nhân bản (miễn phí qua Hugging Face), tải mp3 hoặc wav. Thêm đồng bộ GitHub: đẩy lên và kéo về giọng nhân bản, giọng yêu thích, kịch bản. Bỏ khung ảnh đại diện."
+  "version": "2.4.0",
+  "releasedAt": "2026-12-04",
+  "notes": "Cài app lên màn hình điện thoại (như game cờ tướng), mở được khi mất mạng. Thêm tab Nhân bản giọng: ghi âm hoặc tải file mẫu, lưu nhiều giọng, đọc chữ bất kỳ bằng giọng đã nhân bản (miễn phí qua Hugging Face), tải mp3 hoặc wav. Thêm đồng bộ GitHub: đẩy lên và kéo về giọng nhân bản, giọng yêu thích, kịch bản. Bỏ khung ảnh đại diện. Bản 2.3.0: Trợ lý AI ở tab Kịch bản (soạn kịch bản, chia câu qua RevidAPI)."
 }
