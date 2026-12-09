@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>XD-18 · Nhật ký & Nghiệm thu Đạo Pro</title>
+<meta name="claude:search" content="Ứng dụng lập nhật ký thi công xây dựng theo ngày kèm ảnh hiện trường, tự sinh danh mục biên bản nghiệm thu công việc, phiếu yêu cầu nghiệm thu, theo dõi vật liệu và số tổ mẫu thí nghiệm, xuất PDF và Excel. Giao diện tối kiểu sổ công trường với điểm nhấn cam an toàn, chạy trên điện thoại và trong Excel như add-in. Còn gọi là sổ nhật ký công trình, hồ sơ chất lượng, biên bản nghiệm thu tự động.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Tinos:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sổ công trường chuyên nghiệp, gọn, tin cậy
+   IDEA: cuốn nhật ký thi công + tập biên bản kẹp bìa cứng
+   PICTURE: dải "trang sổ" ngày hôm nay với tiến độ nghiệm thu
+   COLOUR+TYPE: nền xanh đêm, kính mờ, cam an toàn #ff7a1a; Be Vietnam Pro; biểu mẫu in Times
+   LAYOUT: thanh trên, nội dung 1 cột ≤1100px, thanh tab dưới trên điện thoại */
+:root{color-scheme:light dark;--bg:light-dark(#eef2f7,#0d1726);--bg2:light-dark(#ffffff,#13213a);--glass:light-dark(rgba(255,255,255,.82),rgba(255,255,255,.06));--line:light-dark(#d6dde8,rgba(255,255,255,.12));--ink:light-dark(#0f1b2d,#e8eef7);--mute:light-dark(#5a6b82,#9db0c8);--acc:#ff7a1a;--ok:#1fae6b;--bad:#e5484d;--warn:#f5a524;--blue:#3b82f6}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--acc)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;padding:10px max(4vw,14px);background:light-dark(rgba(238,242,247,.9),rgba(13,23,38,.88));backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.logo{width:38px;height:38px;border-radius:10px;background:linear-gradient(140deg,#ff7a1a,#ffb35c);display:grid;place-items:center;flex:none}
+.brand b{display:block;font-size:15px;line-height:1.2}.brand small{color:var(--mute);font-size:12px}
+.top .sp{flex:1}
+.ib{width:42px;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--glass);display:grid;place-items:center;cursor:pointer}
+.ib svg{width:20px;height:20px}
+.wrap{max-width:1100px;margin:0 auto;padding:16px max(4vw,14px)}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:4px 0 12px}
+.tabs a{flex:none;text-decoration:none;color:var(--mute);padding:9px 14px;border-radius:999px;border:1px solid var(--line);font-size:14px;display:flex;gap:6px;align-items:center}
+.tabs a.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.tabs svg{width:16px;height:16px}
+@media(max-width:700px){.tabs{position:fixed;bottom:0;left:0;right:0;z-index:30;background:light-dark(#fff,#0f1c30);border-top:1px solid var(--line);padding:8px 6px calc(8px + env(safe-area-inset-bottom));justify-content:space-around;gap:0}.tabs a{flex-direction:column;border:0;border-radius:10px;font-size:11px;padding:6px 8px;gap:2px}.tabs svg{width:20px;height:20px}}
+</style>
+<header class="top">
+  <div class="logo"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v3h6V3M8.5 12l2.2 2.2L15.5 9.5"/></svg></div>
+  <div class="brand"><b>Nhật ký & Nghiệm thu</b><small id="projName">Đạo Pro · XD-18</small></div>
+  <div class="sp"></div>
+  <button class="ib" id="btnMusic" title="Nhạc nền" aria-label="Bật tắt nhạc nền"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></button>
+  <button class="ib" id="btnExcel" title="Xuất Excel" aria-label="Xuất Excel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M9 13l4 5M13 13l-4 5"/></svg></button>
+</header>
+<div class="wrap">
+<nav class="tabs" id="tabs">
+  <a href="#tong-quan" data-t="tong-quan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z"/></svg>Tổng quan</a>
+  <a href="#nhat-ky" data-t="nhat-ky"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M8 7h8M8 11h6"/></svg>Nhật ký</a>
+  <a href="#bien-ban" data-t="bien-ban"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg>Biên bản</a>
+  <a href="#vat-tu" data-t="vat-tu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 2v7.3L4.5 19a2 2 0 0 0 1.7 3h11.6a2 2 0 0 0 1.7-3L14 9.3V2M8.5 2h7"/></svg>Vật tư · TN</a>
+  <a href="#du-an" data-t="du-an"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0-1.2-2.9H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 2.9-1.2V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.9H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Dự án</a>
+</nav>
+
+<style>
+.card{background:var(--glass);border:1px solid var(--line);border-radius:18px;padding:16px;backdrop-filter:blur(10px);margin-bottom:14px}
+.card h2{font-size:18px;margin:0 0 10px;display:flex;align-items:center;gap:8px}
+.card h2 svg{width:20px;height:20px;color:var(--acc)}
+h1{font-size:clamp(24px,4vw,34px);line-height:1.1;margin:4px 0 6px;text-wrap:balance}
+.mute{color:var(--mute);font-size:14px}
+.grid{display:grid;gap:12px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.kpi{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:12px}
+.kpi b{font-size:28px;display:block;line-height:1.1}.kpi span{font-size:13px;color:var(--mute)}
+.kpi.o b{color:var(--acc)}.kpi.g b{color:var(--ok)}.kpi.r b{color:var(--bad)}
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;align-items:stretch}
+@media(max-width:760px){.hero{grid-template-columns:1fr}}
+.page{position:relative;background:light-dark(#fffdf7,#f7f3e8);color:#1d2430;border-radius:6px 16px 16px 6px;padding:18px 18px 18px 34px;box-shadow:0 18px 40px rgba(0,0,0,.28);min-height:230px;font-family:Tinos,"Times New Roman",serif;background-image:repeating-linear-gradient(transparent 0 27px,#d9d3c3 27px 28px)}
+.page::before{content:"";position:absolute;left:18px;top:0;bottom:0;width:2px;background:#ef8b8b}
+.page .ring{position:absolute;left:-7px;width:14px;height:14px;border-radius:50%;background:#6b7685;box-shadow:inset 0 2px 3px rgba(0,0,0,.5)}
+.page h3{margin:0 0 6px;font-size:19px}
+.page p{margin:0;font-size:16px;line-height:28px}
+.bar{height:10px;border-radius:9px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),#ffb35c)}
+.rowbar{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 40px;gap:8px;align-items:center;font-size:13px;margin:6px 0}
+.alert{border-left:4px solid var(--warn);background:light-dark(#fff8e6,rgba(245,165,36,.1));padding:10px 12px;border-radius:10px;margin:8px 0;font-size:14px}
+.alert.r{border-color:var(--bad);background:light-dark(#ffeef0,rgba(229,72,77,.1))}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;border:1px solid var(--line);white-space:nowrap}
+.tag.ok{background:rgba(31,174,107,.15);color:var(--ok);border-color:transparent}.tag.bad{background:rgba(229,72,77,.15);color:var(--bad);border-color:transparent}.tag.wait{background:rgba(245,165,36,.18);color:#c77d00;border-color:transparent}.tag.sign{background:rgba(59,130,246,.16);color:var(--blue);border-color:transparent}
+.btn{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);cursor:pointer;font-weight:600;font-size:15px}
+.btn.p{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.s{min-height:36px;padding:0 12px;font-size:14px}
+.btn:focus-visible,.ib:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #ffb35c;outline-offset:2px}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+label.f{display:block;font-size:13px;color:var(--mute);margin-bottom:10px}
+label.f>input,label.f>select,label.f>textarea{display:block;width:100%;margin-top:4px;min-height:44px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);font-size:16px}
+textarea{min-height:80px;resize:vertical}
+.list .it{display:flex;gap:12px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--bg2);margin-bottom:8px;cursor:pointer}
+.it .d{flex:none;width:54px;text-align:center;border-radius:10px;background:light-dark(#fff1e6,rgba(255,122,26,.14));color:var(--acc);padding:4px 0;font-weight:700;line-height:1.1}
+.it .d small{display:block;font-size:11px;font-weight:500}
+.it .m{flex:1}.it .m b{display:block;font-size:15px}.it .m span{font-size:13px;color:var(--mute)}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:top}th{font-size:12px;color:var(--mute);font-weight:600}
+td.n{text-align:right;white-space:nowrap}
+.scroll{overflow-x:auto}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute);font-size:12px}.stack td:empty{display:none}}
+.empty{text-align:center;padding:26px;color:var(--mute)}
+.chip{display:inline-flex;gap:6px;align-items:center;font-size:12px;padding:3px 9px;border-radius:99px;background:light-dark(#fff1e6,rgba(255,122,26,.14));color:var(--acc)}
+</style>
+<main id="view"></main>
+</div>
+
+<style>
+.modal{position:fixed;inset:0;z-index:50;background:rgba(5,10,20,.6);display:none;align-items:flex-end;justify-content:center}
+.modal.on{display:flex}
+.sheet{background:var(--bg);width:min(860px,100%);max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:16px max(4vw,16px) 28px;border:1px solid var(--line)}
+@media(min-width:760px){.modal{align-items:center}.sheet{border-radius:20px}}
+.sheet header{display:flex;align-items:center;gap:10px;position:sticky;top:-16px;background:var(--bg);padding:6px 0 10px;z-index:2}
+.sheet header h3{flex:1;margin:0;font-size:18px}
+.wrow{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1.4fr) 80px 70px auto;gap:6px;align-items:end;padding:8px;border:1px dashed var(--line);border-radius:12px;margin-bottom:8px}
+.wrow input,.wrow select{width:100%;min-height:40px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--bg2);font-size:15px}
+@media(max-width:640px){.wrow{grid-template-columns:1fr 1fr}.wrow .full{grid-column:1/-1}}
+.ph{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:6px}.ph div{position:relative}.ph img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px}.ph button{position:absolute;top:3px;right:3px;border:0;border-radius:8px;background:rgba(0,0,0,.6);color:#fff;cursor:pointer;width:26px;height:26px}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#0f1b2d;color:#fff;padding:10px 16px;border-radius:12px;z-index:80;font-size:14px;opacity:0;transition:.3s;pointer-events:none;max-width:90vw}
+.toast.on{opacity:1}
+/* Biểu mẫu A4 in ra */
+.a4{width:794px;min-height:1123px;background:#fff;color:#000;padding:76px 76px 76px 113px;font:17.3px/1.4 Tinos,"Times New Roman",serif;position:relative}
+.a4 .hd{display:grid;grid-template-columns:1fr 1.25fr;text-align:center;font-size:16px}
+.a4 .hd b{display:block}
+.a4 h4{text-align:center;font-size:20px;margin:22px 0 2px}
+.a4 .c{text-align:center}
+.a4 p{margin:5px 0;text-align:justify}
+.a4 .sig{display:grid;grid-template-columns:1fr 1fr;text-align:center;margin-top:26px}
+.a4 .sig i{display:block;font-size:15px}
+.a4 .sig .nm{margin-top:86px;font-weight:700}
+.a4 table td,.a4 table th{border:1px solid #000;color:#000;font-size:15px;padding:4px 6px}
+.a4 .wm{position:absolute;inset:0;display:grid;place-items:center;font-size:72px;color:rgba(255,122,26,.16);transform:rotate(-30deg);pointer-events:none;font-family:sans-serif;font-weight:700}
+.a4 .ft{position:absolute;bottom:30px;left:113px;right:76px;font-size:12px;color:#666;border-top:1px solid #ccc;padding-top:4px}
+.prev{overflow:auto;background:#555;padding:12px;border-radius:12px;max-height:70vh}
+.prev .a4{transform-origin:top left;margin-bottom:12px}
+</style>
+<div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+<div id="render" style="position:fixed;left:-10000px;top:0"></div>
+
+<script>
+{
+const VER='1.0.0', VER_DATE='09/12/2026', FREE_LIMIT=15, KEY='xd18_v1';
+const ZALO='0946384126', SHOP_URL='https://claude.ai/artifact/R7bhAY3nS3XmwmjJWVrWpU';
+const LAW=[
+ ['Luật Xây dựng số 135/2025/QH15 (hiệu lực 01/7/2026)','https://thuvienphapluat.vn/page/tim-van-ban.aspx?keyword=135%2F2025%2FQH15'],
+ ['Nghị định 207/2026/NĐ-CP · quản lý chất lượng, thi công, bảo trì (thay NĐ 06/2021 từ 01/7/2026)','https://qlda.gxd.vn/van-ban/chat-luong/nghi-dinh-207-2026.html'],
+ ['Điều 22 NĐ 207/2026 · nghiệm thu công việc xây dựng (nghiệm thu trong 24 giờ, nội dung biên bản)','https://qlda.gxd.vn/van-ban/chat-luong/nghi-dinh-207-2026.html'],
+ ['Phụ lục IIa NĐ 207/2026 · nội dung nhật ký thi công xây dựng','https://qlda.gxd.vn/van-ban/chat-luong/nghi-dinh-207-2026.html']
+];
+const tc=k=>'https://thuvienphapluat.vn/page/tim-van-ban.aspx?keyword='+encodeURIComponent(k);
+// Thư viện loại công việc: tên, tiêu chuẩn gợi ý, nội dung kiểm tra
+const LIB={
+ dat:['Đào, đắp đất hố móng',['TCVN 4447:2012'],'cao độ đáy hố móng, kích thước hình học, mái dốc, độ chặt đất đắp, thoát nước hố móng'],
+ coc:['Thi công cọc (ép/khoan nhồi)',['TCVN 9394:2012','TCVN 9395:2012'],'vị trí tim cọc, độ thẳng đứng, chiều dài, lực ép hoặc cao độ mũi cọc, nhật ký cọc'],
+ lot:['Bê tông lót',['TCVN 4453:1995'],'cao độ, chiều dày, độ phẳng lớp bê tông lót'],
+ thep:['Lắp dựng cốt thép',['TCVN 4453:1995','TCVN 1651-2:2018'],'chủng loại, đường kính, số lượng, khoảng cách thép, chiều dài nối buộc, con kê lớp bê tông bảo vệ, vệ sinh cốt thép'],
+ vk:['Lắp dựng ván khuôn',['TCVN 4453:1995'],'kích thước hình học, cao độ, độ kín khít, độ ổn định của hệ chống đỡ, vệ sinh lòng khuôn'],
+ bt:['Đổ bê tông',['TCVN 4453:1995','TCVN 9340:2012'],'mác bê tông, độ sụt, lấy mẫu thí nghiệm, đầm, bảo dưỡng, mạch ngừng'],
+ xay:['Xây tường gạch',['TCVN 4085:2011'],'vật liệu gạch vữa, độ thẳng đứng, mạch vữa, giằng tường, lỗ chờ'],
+ trat:['Trát tường, trần',['TCVN 9377-2:2012'],'chiều dày lớp trát, độ phẳng, độ bám dính, vết nứt'],
+ lat:['Lát nền, sàn',['TCVN 9377-1:2012'],'độ phẳng, độ dốc, mạch lát, độ đặc chắc lớp vữa lót'],
+ op:['Ốp tường',['TCVN 9377-3:2012'],'độ phẳng, mạch ốp, độ bám dính, hoa văn theo thiết kế'],
+ son:['Bả, sơn hoàn thiện',['TCVN 9377-2:2012','Chỉ dẫn của nhà sản xuất sơn'],'số lớp bả, sơn lót, sơn phủ, độ đều màu, độ bám dính'],
+ ct:['Chống thấm sàn, mái, WC',['TCVN 5718:1993','Chỉ dẫn của nhà sản xuất'],'vệ sinh bề mặt, số lớp, chiều dày, ngâm nước thử 24 giờ'],
+ nuoc:['Lắp đặt ống cấp, thoát nước',['TCVN 4519:1988'],'chủng loại ống, độ dốc, mối nối, thử áp lực, thử kín'],
+ dien:['Lắp đặt ống, dây điện âm',['TCVN 9208:2012'],'chủng loại ống, dây, tiết diện, đường đi, hộp nối, đo cách điện'],
+ khac:['Công việc khác',['Chỉ dẫn kỹ thuật dự án'],'theo hồ sơ thiết kế và chỉ dẫn kỹ thuật']
+};
+// Tần suất lấy mẫu mặc định (có thể sửa trong tab Vật tư · TN)
+const RATE0=[
+ {id:'btk',ten:'Bê tông khung, cột, dầm, sàn',dv:'m³',moi:20,nguon:'TCVN 4453:1995 mục 7.1.7'},
+ {id:'btm',ten:'Bê tông móng lớn',dv:'m³',moi:100,nguon:'TCVN 4453:1995 mục 7.1.7'},
+ {id:'btn',ten:'Bê tông nền, mặt đường',dv:'m³',moi:200,nguon:'TCVN 4453:1995 mục 7.1.7'},
+ {id:'thep',ten:'Thép thanh (mỗi lô, mỗi đường kính)',dv:'tấn',moi:50,nguon:'Chỉ dẫn kỹ thuật dự án (sửa nếu khác)'},
+ {id:'gach',ten:'Gạch xây (mỗi lô)',dv:'viên',moi:100000,nguon:'Chỉ dẫn kỹ thuật dự án (sửa nếu khác)'},
+ {id:'xm',ten:'Xi măng (mỗi lô)',dv:'tấn',moi:50,nguon:'Chỉ dẫn kỹ thuật dự án (sửa nếu khác)'}
+];
+
+/* ---------- lưu trữ ---------- */
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-3);
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const vn=s=>{if(!s)return '';const [y,m,d]=s.split('-');return d+'/'+m+'/'+y};
+const addDays=(s,n)=>{const [y,m,d]=s.split('-').map(Number);const t=new Date(y,m-1,d+n);return t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate())};
+const num=v=>{const x=parseFloat(String(v).replace(',','.'));return isFinite(x)?x:0};
+const fmt=x=>(Math.round(x*100)/100).toLocaleString('vi-VN');
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2600)}
+
+function sample(){
+  const t=today(),d1=addDays(t,-2),d2=addDays(t,-1);
+  const w=(loai,vitri,kl,dvt,banve,yc)=>({id:uid(),loai,ten:LIB[loai][0],vitri,kl,dvt,banve,ycnt:yc});
+  const days=[
+   {id:uid(),date:d1,nghi:false,am:'Nắng',pm:'Nắng',temp:'29–33',labor:'Tổ sắt 6; Tổ cốp pha 5; Tổ hồ 4',equip:'Máy cắt uốn thép 1; Máy đầm dùi 2',works:[w('thep','Móng M1–M6, trục 1–3','2,45','tấn','KC-03',true),w('vk','Móng M1–M6','48','m²','KC-03',true)],suco:'Không',knNT:'',knGS:'Bổ sung con kê móng M4 trước khi nghiệm thu',ykien:'',photos:[]},
+   {id:uid(),date:d2,nghi:false,am:'Nắng',pm:'Mưa nhẹ',temp:'27–31',labor:'Tổ bê tông 8; Tổ sắt 3',equip:'Xe bơm bê tông 1; Máy đầm dùi 3',works:[w('bt','Móng M1–M6, trục 1–3','18,6','m³','KC-03',true),w('thep','Cột tầng 1 C1–C6','0,82','tấn','KC-05',true)],suco:'Mưa 15 phút lúc 15 giờ, che bạt mặt bê tông',knNT:'',knGS:'',ykien:'',photos:[]},
+   {id:uid(),date:t,nghi:false,am:'Nắng',pm:'Nắng',temp:'28–32',labor:'Tổ cốp pha 6; Tổ sắt 4',equip:'Máy cắt uốn thép 1',works:[w('vk','Cột tầng 1 C1–C6','36','m²','KC-05',true)],suco:'Không',knNT:'',knGS:'',ykien:'',photos:[]}
+  ];
+  return {demo:true,proj:{ten:'Nhà phố 4 tầng 5x20 m (mẫu)',hangmuc:'Phần thân',diadiem:'Phường An Khánh, TP. Hồ Chí Minh',cdt:'Ông Nguyễn Văn A',tvgs:'Công ty TNHH Tư vấn B',nt:'Công ty TNHH Xây dựng C',ntp:'',hd:'01/2026/HĐTC',gsTen:'Trần Văn D',gsCv:'Kỹ sư giám sát thi công',ktTen:'Lê Văn E',ktCv:'Cán bộ kỹ thuật thi công',ntpTen:'',ntpCv:'',pBB:'BBNT',pYC:'YCNT',start:1},days,bbs:[],mats:[{id:uid(),ngay:d1,ten:'Thép thanh vằn D16 CB400-V',qc:'Theo bản vẽ KC-03',kl:'2,1',dv:'tấn',ng:'Nhà máy thép Hòa Phát',cq:'Có CO, CQ',kq:'Đạt'}],tests:[{id:uid(),ngay:d2,rate:'btm',vitri:'Móng M1–M6',kl:'18,6',to:1,kq:'Chờ kết quả'}],rates:RATE0,lic:{email:'',code:''}};
+}
+let S;
+try{S=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){S=null}
+if(!S||!S.proj)S=sample();
+S.rates=S.rates||RATE0;S.lic=S.lic||{email:'',code:''};
+let saveT;function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Bộ nhớ trình duyệt đầy: hãy sao lưu và xóa bớt ảnh')}},250)}
+// Ảnh lưu IndexedDB
+const idb=(()=>{let p;const open=()=>p||(p=new Promise((ok,no)=>{try{const r=indexedDB.open('xd18_img',1);r.onupgradeneeded=()=>r.result.createObjectStore('img');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}catch(e){no(e)}}));
+ const tx=(m,f)=>open().then(db=>new Promise((ok,no)=>{const t=db.transaction('img',m);const r=f(t.objectStore('img'));t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>no(t.error)}));
+ return {put:(k,v)=>tx('readwrite',s=>s.put(v,k)),get:k=>tx('readonly',s=>s.get(k)),del:k=>tx('readwrite',s=>s.delete(k))}})();
+
+/* ---------- bản quyền ---------- */
+function licCode(email){const e=String(email||'').trim().toLowerCase();let s=0;for(let i=0;i<e.length;i++)s+=e.charCodeAt(i)*(i+1);return 'XD18-'+String((s*7919+20261209)%1000000).padStart(6,'0')+'-'+String((s*104729+18)%10000).padStart(4,'0')}
+const isPro=()=>!!S.lic.email&&S.lic.code.trim().toUpperCase()===licCode(S.lic.email);
+
+/* ---------- sinh biên bản từ nhật ký ---------- */
+function syncBB(){
+  const have=new Set(S.bbs.map(b=>b.workId));
+  const days=[...S.days].sort((a,b)=>a.date.localeCompare(b.date));
+  for(const d of days)for(const w of d.works)if(w.ycnt&&!have.has(w.id)){
+    const n=S.bbs.length?Math.max(...S.bbs.map(x=>x.so))+1:S.proj.start;
+    S.bbs.push({id:uid(),so:n,workId:w.id,dayId:d.id,ten:w.ten,loai:w.loai,vitri:w.vitri,kl:w.kl,dvt:w.dvt,banve:w.banve,ngayYC:d.date,ngayNT:'',gioNT:'',tc:LIB[w.loai][1].join('; '),tn:'',dg:'',kl2:'Chờ',yc:'',pl:''});
+  }
+  // cập nhật thông tin khi nhật ký sửa
+  const wm={};for(const d of S.days)for(const w of d.works)wm[w.id]=[w,d];
+  S.bbs=S.bbs.filter(b=>wm[b.workId]&&wm[b.workId][0].ycnt||b.kl2!=='Chờ'||b.dg);
+  for(const b of S.bbs){const x=wm[b.workId];if(x){b.ten=x[0].ten;b.vitri=x[0].vitri;b.kl=x[0].kl;b.dvt=x[0].dvt;b.banve=x[0].banve;b.ngayYC=x[1].date}}
+  save();
+}
+const soBB=b=>S.proj.pBB+'-'+String(b.so).padStart(3,'0');
+const soYC=b=>S.proj.pYC+'-'+String(b.so).padStart(3,'0');
+const stTag=s=>s==='Đạt'?'<span class="tag ok">Đạt</span>':s==='Không đạt'?'<span class="tag bad">Không đạt</span>':s==='Đã ký'?'<span class="tag sign">Đã ký</span>':'<span class="tag wait">Chờ nghiệm thu</span>';
+const overdue=b=>b.kl2==='Chờ'&&b.ngayYC&&b.ngayYC<addDays(today(),-1);
+
+/* ---------- định tuyến ---------- */
+const TABS=['tong-quan','nhat-ky','bien-ban','vat-tu','du-an'];
+let cur='tong-quan';
+function route(){const h=location.hash.slice(1);cur=TABS.includes(h)?h:'tong-quan';document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.dataset.t===cur));render()}
+function render(){$('#projName').textContent=S.proj.ten||'Đạo Pro · XD-18';const v=$('#view');v.innerHTML=({'tong-quan':vTong,'nhat-ky':vNK,'bien-ban':vBB,'vat-tu':vVT,'du-an':vDA})[cur]();window.scrollTo(0,0)}
+const demoNote=()=>S.demo?'<div class="alert">Đang hiện <b>dữ liệu mẫu</b> để anh chị xem cách dùng. Vào tab Dự án, bấm "Bắt đầu dự án thật" để xóa mẫu.</div>':'';
+
+/* ---------- Tổng quan ---------- */
+function vTong(){
+  const d=S.days, b=S.bbs, ok=b.filter(x=>x.kl2==='Đạt'||x.kl2==='Đã ký').length, wait=b.filter(x=>x.kl2==='Chờ').length, bad=b.filter(x=>x.kl2==='Không đạt').length;
+  const od=b.filter(overdue), nghi=d.filter(x=>x.nghi).length;
+  const needTN=S.tests.filter(t=>t.kq==='Chờ kết quả').length;
+  const matWait=S.mats.filter(m=>!m.kq||m.kq==='Chờ').length;
+  const last=[...d].sort((a,c)=>c.date.localeCompare(a.date))[0];
+  const pct=b.length?Math.round(ok/b.length*100):0;
+  // theo loại công việc
+  const by={};for(const x of b){by[x.loai]=by[x.loai]||[0,0];by[x.loai][0]++;if(x.kl2==='Đạt'||x.kl2==='Đã ký')by[x.loai][1]++}
+  const rows=Object.entries(by).map(([k,[n,o]])=>`<div class="rowbar"><span>${esc(LIB[k]?LIB[k][0]:k)}</span><div class="bar"><i style="width:${n?o/n*100:0}%"></i></div><span>${o}/${n}</span></div>`).join('');
+  return `${demoNote()}
+  <div class="hero">
+   <div>
+    <h1>${b.length?`Đã nghiệm thu ${ok}/${b.length} biên bản`:'Chưa có biên bản nào'}</h1>
+    <p class="mute">${esc(S.proj.ten)} · ${esc(S.proj.hangmuc)} · ${d.length} ngày nhật ký${nghi?`, ${nghi} ngày nghỉ`:''}</p>
+    <div class="bar" style="margin:10px 0 14px"><i style="width:${pct}%"></i></div>
+    <div class="kpis">
+     <div class="kpi o"><b>${wait}</b><span>Chờ nghiệm thu</span></div>
+     <div class="kpi g"><b>${ok}</b><span>Đạt, đã ký</span></div>
+     <div class="kpi r"><b>${bad}</b><span>Không đạt</span></div>
+     <div class="kpi"><b>${needTN}</b><span>Mẫu chờ kết quả</span></div>
+    </div>
+    ${od.length?`<div class="alert r"><b>${od.length} yêu cầu nghiệm thu quá 24 giờ</b> chưa có kết quả. Điều 22 khoản 3 NĐ 207/2026 yêu cầu giám sát nghiệm thu trong 24 giờ hoặc trả lời bằng văn bản lý do từ chối. ${od.slice(0,3).map(x=>esc(soBB(x))).join(', ')}</div>`:''}
+    ${matWait?`<div class="alert">${matWait} lô vật liệu chưa có kết quả kiểm tra.</div>`:''}
+    <div class="btns" style="margin-top:12px"><button class="btn p" data-a="newDay">+ Nhật ký hôm nay</button><a class="btn" href="#bien-ban" style="text-decoration:none">Lập biên bản</a></div>
+   </div>
+   <div class="page"><span class="ring" style="top:30px"></span><span class="ring" style="top:110px"></span><span class="ring" style="top:190px"></span>
+    ${last?`<h3>Nhật ký ngày ${vn(last.date)}</h3><p>Thời tiết: sáng ${esc(last.am)}, chiều ${esc(last.pm)}, ${esc(last.temp)}°C</p><p>Nhân công: ${esc(last.labor||'—')}</p>${last.works.slice(0,3).map(w=>`<p>• ${esc(w.ten)} – ${esc(w.vitri)}: ${esc(w.kl)} ${esc(w.dvt)}${w.ycnt?' ✓ YCNT':''}</p>`).join('')}`:'<h3>Sổ nhật ký trống</h3><p>Bấm "Nhật ký hôm nay" để ghi ngày đầu tiên.</p>'}
+   </div>
+  </div>
+  <div class="grid g2" style="margin-top:16px">
+   <div class="card"><h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>Tiến độ nghiệm thu theo công việc</h2>${rows||'<p class="mute">Chưa có dữ liệu.</p>'}</div>
+   <div class="card"><h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/></svg>Căn cứ pháp lý đang áp dụng</h2>${LAW.map(l=>`<p style="margin:6px 0;font-size:14px"><a href="${l[1]}" target="_blank" rel="noopener">${esc(l[0])}</a></p>`).join('')}<p class="mute" style="font-size:12px">Tèo đã kiểm tra hiệu lực ngày ${VER_DATE}. Tiêu chuẩn TCVN trong biên bản là gợi ý, bấm link để kiểm tra lại trước khi ký.</p></div>
+  </div>`;
+}
+
+/* ---------- Nhật ký ---------- */
+function vNK(){
+  const q=(window._qNK||'').toLowerCase();
+  const list=[...S.days].sort((a,b)=>b.date.localeCompare(a.date)).filter(d=>!q||JSON.stringify(d).toLowerCase().includes(q));
+  return `${demoNote()}<div class="btns" style="justify-content:space-between;align-items:center;margin-bottom:10px"><h1 style="margin:0">Nhật ký thi công</h1><div class="btns"><button class="btn p" data-a="newDay">+ Ngày mới</button><button class="btn" data-a="pdfNK">Xuất PDF</button></div></div>
+  <label class="f">Tìm trong nhật ký<input id="qNK" value="${esc(window._qNK||'')}" placeholder="Tìm công việc, vị trí, sự cố…"></label>
+  <div class="list">${list.map(d=>{const [y,m,dd]=d.date.split('-');return `<div class="it" data-a="editDay" data-id="${d.id}" tabindex="0"><div class="d">${dd}<small>Th ${m}/${y.slice(2)}</small></div><div class="m"><b>${d.nghi?'Ngày nghỉ':d.works.map(w=>esc(w.ten)).join(', ')||'Chưa ghi công việc'}</b><span>${esc(d.am)}/${esc(d.pm)} · ${esc(d.labor||'')} ${d.photos.length?'· '+d.photos.length+' ảnh':''}</span></div>${d.works.some(w=>w.ycnt)?'<span class="chip">YCNT</span>':''}</div>`}).join('')||'<div class="empty">Chưa có ngày nào.</div>'}</div>
+  <p class="mute" style="font-size:13px">Nội dung nhật ký theo Phụ lục IIa NĐ 207/2026/NĐ-CP: điều kiện thi công, nhân công, thiết bị, công việc thi công và nghiệm thu, sự cố, kiến nghị, ý kiến các bên.</p>`;
+}
+function dayForm(d){
+  const opt=k=>Object.entries(LIB).map(([key,v])=>`<option value="${key}" ${key===k?'selected':''}>${esc(v[0])}</option>`).join('');
+  const wrow=w=>`<div class="wrow" data-w="${w.id}">
+   <label class="full">Loại công việc<select data-k="loai">${opt(w.loai)}</select></label>
+   <label class="full">Vị trí, trục<input data-k="vitri" value="${esc(w.vitri)}"></label>
+   <label>Khối lượng<input data-k="kl" value="${esc(w.kl)}" inputmode="decimal"></label>
+   <label>Đơn vị<input data-k="dvt" value="${esc(w.dvt)}"></label>
+   <label class="full" style="display:flex;gap:6px;align-items:center;font-size:13px;white-space:nowrap"><input type="checkbox" data-k="ycnt" ${w.ycnt?'checked':''} style="width:20px;min-height:20px"> Yêu cầu nghiệm thu</label>
+   <label class="full" style="grid-column:1/-2">Bản vẽ số<input data-k="banve" value="${esc(w.banve)}"></label>
+   <button class="btn s" data-a="delW" data-id="${w.id}" aria-label="Xóa dòng">Xóa</button></div>`;
+  return `<header><h3>Nhật ký ngày ${vn(d.date)}</h3><button class="btn s" data-a="close">Đóng</button></header>
+  <div class="grid g2"><label class="f">Ngày<input type="date" id="fDate" value="${d.date}"></label>
+  <label class="f" style="display:flex;align-items:center;gap:8px;margin-top:22px"><input type="checkbox" id="fNghi" ${d.nghi?'checked':''} style="width:22px;height:22px"> Ngày nghỉ (không thi công)</label></div>
+  <div class="grid g2"><label class="f">Thời tiết buổi sáng<select id="fAm">${['Nắng','Râm mát','Mưa nhẹ','Mưa to','Gió lớn'].map(x=>`<option ${x===d.am?'selected':''}>${x}</option>`).join('')}</select></label>
+  <label class="f">Thời tiết buổi chiều<select id="fPm">${['Nắng','Râm mát','Mưa nhẹ','Mưa to','Gió lớn'].map(x=>`<option ${x===d.pm?'selected':''}>${x}</option>`).join('')}</select></label>
+  <label class="f">Nhiệt độ (°C)<input id="fTemp" value="${esc(d.temp)}" placeholder="28–32"></label></div>
+  <label class="f">Nhân công huy động (theo tổ)<input id="fLabor" value="${esc(d.labor)}" placeholder="Tổ sắt 6; Tổ cốp pha 5"></label>
+  <label class="f">Thiết bị huy động<input id="fEquip" value="${esc(d.equip)}" placeholder="Máy đầm dùi 2; Xe bơm 1"></label>
+  <h3 style="margin:14px 0 8px;font-size:16px">Công việc thi công trong ngày</h3>
+  <div id="works">${d.works.map(wrow).join('')}</div>
+  <button class="btn s" data-a="addW">+ Thêm công việc</button>
+  <label class="f" style="margin-top:14px">Sự cố, hư hỏng, tai nạn lao động, phát sinh và cách xử lý<textarea id="fSuco">${esc(d.suco)}</textarea></label>
+  <div class="grid g2"><label class="f">Kiến nghị của nhà thầu<textarea id="fKnNT">${esc(d.knNT)}</textarea></label><label class="f">Kiến nghị của giám sát<textarea id="fKnGS">${esc(d.knGS)}</textarea></label></div>
+  <label class="f">Ý kiến các bên liên quan<textarea id="fYk">${esc(d.ykien)}</textarea></label>
+  <h3 style="margin:14px 0 8px;font-size:16px">Ảnh hiện trường</h3>
+  <div class="ph" id="phs"></div>
+  <label class="btn s" style="margin-top:8px">+ Chụp / chọn ảnh<input type="file" id="fPh" accept="image/*" multiple capture="environment" hidden></label>
+  <div class="btns" style="margin-top:18px"><button class="btn p" data-a="saveDay">Lưu nhật ký</button><button class="btn" data-a="aiDay">AI viết gọn nhật ký</button><button class="btn" data-a="delDay" style="color:var(--bad)">Xóa ngày</button></div>`;
+}
+let editing=null;
+function openDay(id){
+  const d=id?structuredClone(S.days.find(x=>x.id===id)):{id:uid(),date:today(),nghi:false,am:'Nắng',pm:'Nắng',temp:'',labor:'',equip:'',works:[{id:uid(),loai:'thep',ten:LIB.thep[0],vitri:'',kl:'',dvt:'tấn',banve:'',ycnt:true}],suco:'Không',knNT:'',knGS:'',ykien:'',photos:[]};
+  if(!id){const ex=S.days.find(x=>x.date===d.date);if(ex)return openDay(ex.id)}
+  editing=d;$('#sheet').innerHTML=dayForm(d);$('#modal').classList.add('on');drawPh();
+}
+function readDay(){const d=editing;d.date=$('#fDate').value||today();d.nghi=$('#fNghi').checked;d.am=$('#fAm').value;d.pm=$('#fPm').value;d.temp=$('#fTemp').value;d.labor=$('#fLabor').value;d.equip=$('#fEquip').value;d.suco=$('#fSuco').value;d.knNT=$('#fKnNT').value;d.knGS=$('#fKnGS').value;d.ykien=$('#fYk').value;
+  d.works=[...document.querySelectorAll('#works .wrow')].map(r=>{const g=k=>r.querySelector(`[data-k=${k}]`);const loai=g('loai').value;return {id:r.dataset.w,loai,ten:LIB[loai][0],vitri:g('vitri').value,kl:g('kl').value,dvt:g('dvt').value,banve:g('banve').value,ycnt:g('ycnt').checked}})}
+async function drawPh(){const box=$('#phs');if(!box)return;const items=[];for(const k of editing.photos){let src='';try{src=await idb.get(k)||''}catch(e){}items.push(`<div><img src="${src}" alt="Ảnh hiện trường"><button data-a="delPh" data-id="${k}" aria-label="Xóa ảnh">×</button></div>`)}box.innerHTML=items.join('')||'<p class="mute" style="font-size:13px">Chưa có ảnh.</p>'}
+function shrink(file){return new Promise(ok=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,1280/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',.72))};im.src=r.result};r.readAsDataURL(file)})}
+
+/* ---------- Biên bản ---------- */
+function vBB(){
+  syncBB();
+  const f=window._fBB||{st:'',q:''};
+  const list=[...S.bbs].sort((a,b)=>a.so-b.so).filter(b=>(!f.st||(f.st==='Quá hạn'?overdue(b):b.kl2===f.st))&&(!f.q||(b.ten+b.vitri+soBB(b)).toLowerCase().includes(f.q.toLowerCase())));
+  const lim=!isPro()?`<div class="alert">Bản dùng thử: xuất PDF tối đa ${FREE_LIMIT} biên bản đầu, có chữ "Bản dùng thử". Kích hoạt ở tab Dự án để bỏ giới hạn.</div>`:'';
+  return `${demoNote()}<h1>Danh mục biên bản nghiệm thu</h1><p class="mute">Tự sinh từ các công việc có đánh dấu "Yêu cầu nghiệm thu" trong nhật ký. Bấm một dòng để lập biên bản.</p>${lim}
+  <div class="grid g2"><label class="f">Tình trạng<select id="fSt">${['','Chờ','Quá hạn','Đạt','Không đạt','Đã ký'].map(x=>`<option value="${x}" ${x===f.st?'selected':''}>${x||'Tất cả'}</option>`).join('')}</select></label><label class="f">Tìm<input id="fQ" value="${esc(f.q)}" placeholder="Số biên bản, công việc, vị trí"></label></div>
+  <div class="btns" style="margin-bottom:10px"><button class="btn p" data-a="pdfBB">Xuất PDF hàng loạt</button><button class="btn" data-a="pdfDM">In danh mục</button></div>
+  <div class="card scroll" style="padding:6px 10px"><table class="stack"><thead><tr><th>Số BB</th><th>Công việc</th><th>Vị trí</th><th>Ngày YC</th><th>Ngày NT</th><th>Tình trạng</th></tr></thead><tbody>
+  ${list.map(b=>`<tr data-a="editBB" data-id="${b.id}" style="cursor:pointer"><td><b>${esc(soBB(b))}</b></td><td>${esc(b.ten)}</td><td>${esc(b.vitri)}</td><td>${vn(b.ngayYC)}</td><td>${vn(b.ngayNT)}</td><td>${stTag(b.kl2)}${overdue(b)?' <span class="tag bad">quá 24 giờ</span>':''}</td></tr>`).join('')}</tbody></table>${list.length?'':'<div class="empty">Không có biên bản phù hợp.</div>'}</div>`;
+}
+function bbForm(b){
+  const tns=S.tests.map(t=>`${vn(t.ngay)} ${t.vitri}: ${t.to} tổ mẫu – ${t.kq}`);
+  return `<header><h3>${esc(soBB(b))} · ${esc(b.ten)}</h3><button class="btn s" data-a="close">Đóng</button></header>
+  <p class="mute">Vị trí: ${esc(b.vitri)} · Khối lượng: ${esc(b.kl)} ${esc(b.dvt)} · Phiếu yêu cầu: ${esc(soYC(b))} ngày ${vn(b.ngayYC)}</p>
+  <div class="grid g2"><label class="f">Ngày nghiệm thu<input type="date" id="bNgay" value="${b.ngayNT||b.ngayYC}"></label><label class="f">Giờ (từ – đến)<input id="bGio" value="${esc(b.gioNT)}" placeholder="8 giờ 00 – 9 giờ 30"></label>
+  <label class="f">Kết luận<select id="bKl">${['Chờ','Đạt','Không đạt','Đã ký'].map(x=>`<option ${x===b.kl2?'selected':''}>${x}</option>`).join('')}</select></label></div>
+  <label class="f">Bản vẽ thi công, thay đổi thiết kế<input id="bBv" value="${esc(b.banve)}"></label>
+  <label class="f">Tiêu chuẩn, chỉ dẫn kỹ thuật áp dụng<input id="bTc" value="${esc(b.tc)}"></label>
+  <p style="margin:-4px 0 10px;font-size:13px">${b.tc.split(';').map(x=>x.trim()).filter(x=>/TCVN|QCVN/.test(x)).map(x=>`<a href="${tc(x)}" target="_blank" rel="noopener">Kiểm tra ${esc(x)}</a>`).join(' · ')}</p>
+  <label class="f">Kết quả thí nghiệm, kiểm tra kèm theo<input id="bTn" value="${esc(b.tn)}" list="tnl"><datalist id="tnl">${tns.map(t=>`<option value="${esc(t)}">`).join('')}</datalist></label>
+  <label class="f">Đánh giá công việc đã thực hiện<textarea id="bDg" style="min-height:120px">${esc(b.dg)}</textarea></label>
+  <label class="f">Yêu cầu sửa chữa, hoàn thiện (nếu không đạt)<textarea id="bYc">${esc(b.yc)}</textarea></label>
+  <label class="f">Phụ lục kèm theo<input id="bPl" value="${esc(b.pl)}" placeholder="Ảnh nghiệm thu, bảng đo kiểm"></label>
+  <div class="btns"><button class="btn" data-a="mauDg">Điền nội dung mẫu</button><button class="btn" data-a="aiBB">AI viết đánh giá</button><button class="btn p" data-a="saveBB">Lưu</button></div>
+  <div class="btns" style="margin-top:10px"><button class="btn" data-a="viewYC">Xem phiếu yêu cầu</button><button class="btn" data-a="viewBB">Xem biên bản</button><button class="btn" data-a="pdfOne">Xuất PDF 2 mẫu</button></div>
+  <div id="pv" style="margin-top:12px"></div>`;
+}
+let bbCur=null;
+function openBB(id){bbCur=S.bbs.find(x=>x.id===id);$('#sheet').innerHTML=bbForm(bbCur);$('#modal').classList.add('on')}
+function readBB(){const b=bbCur;b.ngayNT=$('#bNgay').value;b.gioNT=$('#bGio').value;b.kl2=$('#bKl').value;b.banve=$('#bBv').value;b.tc=$('#bTc').value;b.tn=$('#bTn').value;b.dg=$('#bDg').value;b.yc=$('#bYc').value;b.pl=$('#bPl').value}
+function mauDg(b){const L=LIB[b.loai]||LIB.khac;return `Công việc ${b.ten.toLowerCase()} tại ${b.vitri}, khối lượng ${b.kl} ${b.dvt}, đã được nhà thầu thi công hoàn thành theo bản vẽ ${b.banve||'thi công được duyệt'}. Các bên đã kiểm tra trực tiếp tại hiện trường: ${L[2]}. Kết quả kiểm tra phù hợp với hồ sơ thiết kế, chỉ dẫn kỹ thuật và tiêu chuẩn ${b.tc}.`}
+
+/* ---------- biểu mẫu A4 ---------- */
+const P=()=>S.proj;
+function head(){return `<div class="hd"><div><b>${esc(P().nt||'NHÀ THẦU THI CÔNG').toUpperCase()}</b><span>Công trình: ${esc(P().ten)}</span></div><div><b>CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</b><b style="text-decoration:underline">Độc lập – Tự do – Hạnh phúc</b></div></div>`}
+const wm=i=>!isPro()?'<div class="wm">BẢN DÙNG THỬ</div>':'';
+const foot=()=>`<div class="ft">Lập bằng XD-18 Nhật ký & Nghiệm thu Đạo Pro · Zalo ${ZALO}</div>`;
+const dstr=s=>{if(!s)return 'ngày … tháng … năm …';const [y,m,d]=s.split('-');return `ngày ${d} tháng ${m} năm ${y}`};
+function formYC(b){return `<div class="a4">${wm()}${head()}<h4>PHIẾU YÊU CẦU NGHIỆM THU</h4><p class="c">Số: ${esc(soYC(b))}</p>
+ <p>Kính gửi: ${esc(P().tvgs||'Đơn vị giám sát thi công')}; ${esc(P().cdt)} (Chủ đầu tư).</p>
+ <p>Công trình: ${esc(P().ten)}. Hạng mục: ${esc(P().hangmuc)}. Địa điểm: ${esc(P().diadiem)}.</p>
+ <p>Hợp đồng thi công số: ${esc(P().hd)}.</p>
+ <p>Nhà thầu ${esc(P().nt)} đã hoàn thành và tự kiểm tra đạt yêu cầu công việc dưới đây, đề nghị đơn vị giám sát tổ chức nghiệm thu:</p>
+ <p>– Công việc: <b>${esc(b.ten)}</b>.</p><p>– Vị trí: ${esc(b.vitri)}. Khối lượng: ${esc(b.kl)} ${esc(b.dvt)}.</p>
+ <p>– Bản vẽ thi công: ${esc(b.banve)}.</p><p>– Thời gian đề nghị nghiệm thu: ${dstr(b.ngayYC)}.</p>
+ <p>– Hồ sơ kèm theo: nhật ký thi công ngày ${vn(b.ngayYC)}; kết quả tự kiểm tra của nhà thầu${b.tn?'; '+esc(b.tn):''}.</p>
+ <p>Căn cứ khoản 3 Điều 22 Nghị định 207/2026/NĐ-CP, đề nghị đơn vị giám sát thực hiện nghiệm thu trong vòng 24 giờ kể từ khi nhận phiếu này.</p>
+ <p style="text-align:right;font-style:italic;margin-top:14px">${esc((P().diadiem||'').split(',').pop().trim())}, ${dstr(b.ngayYC)}</p>
+ <div class="sig"><div><b>ĐƠN VỊ GIÁM SÁT</b><i>(Ký nhận phiếu, ghi rõ giờ nhận)</i><div class="nm">${esc(P().gsTen)}</div></div><div><b>NHÀ THẦU THI CÔNG</b><i>${esc(P().ktCv)}</i><div class="nm">${esc(P().ktTen)}</div></div></div>${foot()}</div>`}
+function formBB(b){const ok=b.kl2==='Đạt'||b.kl2==='Đã ký', bad=b.kl2==='Không đạt';
+ return `<div class="a4">${wm()}${head()}<h4>BIÊN BẢN NGHIỆM THU CÔNG VIỆC XÂY DỰNG</h4><p class="c">Số: ${esc(soBB(b))}</p>
+ <p>Công trình: ${esc(P().ten)}. Hạng mục: ${esc(P().hangmuc)}. Địa điểm: ${esc(P().diadiem)}.</p>
+ <p><b>1. Tên công việc được nghiệm thu:</b> ${esc(b.ten)}; vị trí ${esc(b.vitri)}; khối lượng ${esc(b.kl)} ${esc(b.dvt)}.</p>
+ <p><b>2. Thời gian, địa điểm nghiệm thu:</b> ${esc(b.gioNT||'… giờ … đến … giờ …')}, ${dstr(b.ngayNT)}; tại hiện trường công trình.</p>
+ <p><b>3. Thành phần trực tiếp nghiệm thu:</b></p>
+ <p>a) Người giám sát thi công xây dựng (${esc(P().tvgs||'đơn vị giám sát')}): Ông/Bà ${esc(P().gsTen)} – ${esc(P().gsCv)}.</p>
+ <p>b) Người phụ trách kỹ thuật thi công trực tiếp của nhà thầu (${esc(P().nt)}): Ông/Bà ${esc(P().ktTen)} – ${esc(P().ktCv)}.</p>
+ ${P().ntpTen?`<p>c) Người phụ trách kỹ thuật của nhà thầu phụ (${esc(P().ntp)}): Ông/Bà ${esc(P().ntpTen)} – ${esc(P().ntpCv)}.</p>`:''}
+ <p><b>4. Căn cứ nghiệm thu:</b> phiếu yêu cầu nghiệm thu số ${esc(soYC(b))} ${dstr(b.ngayYC)}; bản vẽ thi công ${esc(b.banve)}; chỉ dẫn kỹ thuật và tiêu chuẩn áp dụng: ${esc(b.tc)}; kết quả thí nghiệm, kiểm tra: ${esc(b.tn||'không yêu cầu')}; nhật ký thi công ngày ${vn(b.ngayYC)}; Nghị định 207/2026/NĐ-CP.</p>
+ <p><b>5. Đánh giá công việc đã thực hiện:</b> ${esc(b.dg||mauDg(b))}</p>
+ <p><b>6. Kết luận:</b> ${ok?'Chấp nhận nghiệm thu công việc nêu trên, đồng ý cho nhà thầu triển khai công việc tiếp theo.':bad?'Không chấp nhận nghiệm thu. Yêu cầu nhà thầu sửa chữa: '+esc(b.yc||'…')+'. Sau khi sửa chữa, nhà thầu lập phiếu yêu cầu nghiệm thu lại.':'☐ Chấp nhận nghiệm thu, đồng ý triển khai công việc tiếp theo. ☐ Không chấp nhận, yêu cầu sửa chữa: ……'}</p>
+ <p><b>7. Phụ lục kèm theo:</b> ${esc(b.pl||'không')}.</p>
+ <div class="sig"><div><b>GIÁM SÁT THI CÔNG XÂY DỰNG</b><i>(Ký, ghi rõ họ tên, chức vụ)</i><div class="nm">${esc(P().gsTen)}</div><i>${esc(P().gsCv)}</i></div><div><b>KỸ THUẬT THI CÔNG NHÀ THẦU</b><i>(Ký, ghi rõ họ tên, chức vụ)</i><div class="nm">${esc(P().ktTen)}</div><i>${esc(P().ktCv)}</i></div></div>${foot()}</div>`}
+async function formNK(d){let ph='';for(const k of d.photos.slice(0,6)){try{const s=await idb.get(k);if(s)ph+=`<img src="${s}" style="width:31%;height:150px;object-fit:cover;margin:3px">`}catch(e){}}
+ return `<div class="a4">${head()}<h4>NHẬT KÝ THI CÔNG XÂY DỰNG CÔNG TRÌNH</h4><p class="c">${dstr(d.date)}</p>
+ ${d.nghi?'<p><b>Ngày nghỉ, không thi công.</b></p>':`<p><b>1. Điều kiện thi công:</b> buổi sáng ${esc(d.am)}, buổi chiều ${esc(d.pm)}; nhiệt độ ${esc(d.temp)}°C.</p>
+ <p><b>2. Nhân công huy động:</b> ${esc(d.labor)}.</p><p><b>3. Thiết bị huy động:</b> ${esc(d.equip)}.</p>
+ <p><b>4. Công việc thi công và nghiệm thu trong ngày:</b></p><table style="width:100%;border-collapse:collapse"><tr><th>TT</th><th>Công việc</th><th>Vị trí</th><th>Khối lượng</th><th>Nghiệm thu</th></tr>${d.works.map((w,i)=>`<tr><td>${i+1}</td><td>${esc(w.ten)}</td><td>${esc(w.vitri)}</td><td>${esc(w.kl)} ${esc(w.dvt)}</td><td>${w.ycnt?'Có yêu cầu':''}</td></tr>`).join('')}</table>`}
+ <p><b>5. Sự cố, hư hỏng, tai nạn lao động, phát sinh và biện pháp xử lý:</b> ${esc(d.suco||'Không')}.</p>
+ <p><b>6. Kiến nghị của nhà thầu:</b> ${esc(d.knNT||'Không')}. <b>Kiến nghị của giám sát:</b> ${esc(d.knGS||'Không')}.</p>
+ <p><b>7. Ý kiến các bên liên quan:</b> ${esc(d.ykien||'Không')}.</p>${ph?'<p><b>Ảnh hiện trường:</b></p><div>'+ph+'</div>':''}
+ <div class="sig"><div><b>GIÁM SÁT THI CÔNG</b><div class="nm">${esc(P().gsTen)}</div></div><div><b>KỸ THUẬT NHÀ THẦU</b><div class="nm">${esc(P().ktTen)}</div></div></div>${foot()}</div>`}
+function formDM(list){return `<div class="a4">${head()}<h4>DANH MỤC BIÊN BẢN NGHIỆM THU CÔNG VIỆC</h4><p class="c">Hạng mục: ${esc(P().hangmuc)}</p><table style="width:100%;border-collapse:collapse;margin-top:10px"><tr><th>TT</th><th>Số BB</th><th>Công việc</th><th>Vị trí</th><th>Ngày NT</th><th>Kết quả</th></tr>${list.map((b,i)=>`<tr><td>${i+1}</td><td>${esc(soBB(b))}</td><td>${esc(b.ten)}</td><td>${esc(b.vitri)}</td><td>${vn(b.ngayNT)}</td><td>${esc(b.kl2)}</td></tr>`).join('')}</table>${foot()}</div>`}
+
+/* ---------- xuất PDF, Excel ---------- */
+const libs={};function load(src){return libs[src]||(libs[src]=new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('Không tải được thư viện'));document.head.appendChild(s)}))}
+let dl=null,dlTried=false;
+async function saveFile(name,blob){
+  try{if(window.claude&&!dlTried){dlTried=true;dl=await Promise.race([claude.use('downloads'),new Promise(r=>setTimeout(()=>r(null),4000))])}}catch(e){dl=null}
+  if(dl){try{await dl.save({filename:name,data:blob});toast('Đã gửi tệp '+name);return}catch(e){toast('Chưa lưu được: '+(e.message||'bị từ chối'));return}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);toast('Đã tải '+name);
+}
+async function toPDF(htmls,name){
+  toast('Đang tạo PDF '+htmls.length+' trang…');
+  try{await load('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');await load('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js')}catch(e){toast(e.message);return}
+  const R=$('#render');const pdf=new jspdf.jsPDF({unit:'mm',format:'a4'});
+  for(let i=0;i<htmls.length;i++){R.innerHTML=htmls[i];await document.fonts.ready;const el=R.firstElementChild;
+    const c=await html2canvas(el,{scale:2,backgroundColor:'#fff',width:794,windowWidth:794});
+    const h=Math.min(297,c.height/c.width*210);if(i)pdf.addPage();pdf.addImage(c.toDataURL('image/jpeg',.9),'JPEG',0,0,210,h);toast(`Đang tạo PDF ${i+1}/${htmls.length}`)}
+  R.innerHTML='';await saveFile(name,pdf.output('blob'));
+}
+function limitList(list){if(isPro())return list;const allowed=new Set([...S.bbs].sort((a,b)=>a.so-b.so).slice(0,FREE_LIMIT).map(b=>b.id));const out=list.filter(b=>allowed.has(b.id));if(out.length<list.length)toast(`Bản dùng thử chỉ xuất ${FREE_LIMIT} biên bản đầu`);return out}
+async function exportExcel(){
+  if(document.body.classList.contains('inxl')&&window.Excel){await toExcelBook();return}
+  try{await load('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js')}catch(e){toast(e.message);return}
+  const wb=XLSX.utils.book_new();const add=(n,rows)=>{const ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=rows[0].map((_,i)=>({wch:Math.min(45,Math.max(10,...rows.map(r=>String(r[i]??'').length)))}));XLSX.utils.book_append_sheet(wb,ws,n)};
+  const p=P();add('DuAn',[['Mục','Nội dung'],...Object.entries({'Công trình':p.ten,'Hạng mục':p.hangmuc,'Địa điểm':p.diadiem,'Chủ đầu tư':p.cdt,'Giám sát':p.tvgs,'Nhà thầu':p.nt,'Hợp đồng':p.hd,'Giám sát (người ký)':p.gsTen,'Kỹ thuật nhà thầu':p.ktTen,'Xuất ngày':vn(today())})]);
+  add('NhatKy',[['Ngày','Nghỉ','Sáng','Chiều','Nhiệt độ','Nhân công','Thiết bị','Công việc','Vị trí','Khối lượng','Đơn vị','Bản vẽ','YC nghiệm thu','Sự cố','Kiến nghị NT','Kiến nghị GS'],...[...S.days].sort((a,b)=>a.date.localeCompare(b.date)).flatMap(d=>(d.works.length?d.works:[{}]).map(w=>[vn(d.date),d.nghi?'Có':'',d.am,d.pm,d.temp,d.labor,d.equip,w.ten||'',w.vitri||'',w.kl||'',w.dvt||'',w.banve||'',w.ycnt?'Có':'',d.suco,d.knNT,d.knGS]))]);
+  add('DanhMucBBNT',[['Số BB','Số phiếu YC','Công việc','Vị trí','Khối lượng','Đơn vị','Ngày YC','Ngày NT','Tiêu chuẩn','Thí nghiệm','Kết luận'],...[...S.bbs].sort((a,b)=>a.so-b.so).map(b=>[soBB(b),soYC(b),b.ten,b.vitri,b.kl,b.dvt,vn(b.ngayYC),vn(b.ngayNT),b.tc,b.tn,b.kl2])]);
+  add('VatTu',[['Ngày','Vật liệu','Quy cách','Khối lượng','Đơn vị','Nguồn gốc','CO, CQ','Kết quả'],...S.mats.map(m=>[vn(m.ngay),m.ten,m.qc,m.kl,m.dv,m.ng,m.cq,m.kq])]);
+  add('ThiNghiem',[['Ngày','Loại','Vị trí','Khối lượng','Số tổ mẫu','Kết quả'],...S.tests.map(t=>[vn(t.ngay),(S.rates.find(r=>r.id===t.rate)||{}).ten||'',t.vitri,t.kl,t.to,t.kq])]);
+  const out=XLSX.write(wb,{bookType:'xlsx',type:'array'});
+  await saveFile('XD18_'+(p.ten||'du-an').replace(/[^\p{L}\p{N} _.-]/gu,'').slice(0,40)+'.xlsx',new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+}
+
+/* ---------- Vật tư · thí nghiệm ---------- */
+function vVT(){
+  return `${demoNote()}<h1>Vật tư và thí nghiệm</h1>
+  <div class="card"><h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 15h5"/></svg>Tính số tổ mẫu cần lấy</h2>
+   <div class="grid g2"><label class="f">Loại<select id="tRate">${S.rates.map(r=>`<option value="${r.id}">${esc(r.ten)}</option>`).join('')}</select></label><label class="f">Khối lượng đợt này<input id="tKl" inputmode="decimal" value="18,6"></label></div>
+   <p id="tOut" style="font-size:20px;margin:4px 0 10px"></p>
+   <div class="grid g2"><label class="f">Vị trí<input id="tVt" placeholder="Móng M1–M6"></label><label class="f">Ngày lấy mẫu<input type="date" id="tNg" value="${today()}"></label></div>
+   <button class="btn p" data-a="addTN">Ghi vào sổ thí nghiệm</button>
+   <details style="margin-top:10px"><summary class="mute">Sửa tần suất lấy mẫu</summary><div class="scroll"><table><thead><tr><th>Loại</th><th>Mỗi</th><th>Đơn vị</th><th>Nguồn</th></tr></thead><tbody>${S.rates.map(r=>`<tr><td>${esc(r.ten)}</td><td><input data-rate="${r.id}" value="${r.moi}" style="width:90px;min-height:36px;border:1px solid var(--line);border-radius:8px;background:var(--bg2);padding:4px 6px"></td><td>${esc(r.dv)}</td><td style="font-size:12px">${esc(r.nguon)}</td></tr>`).join('')}</tbody></table></div></details>
+  </div>
+  <div class="card"><h2>Sổ thí nghiệm</h2><div class="scroll"><table class="stack"><thead><tr><th>Ngày</th><th>Loại</th><th>Vị trí</th><th>KL</th><th>Tổ mẫu</th><th>Kết quả</th></tr></thead><tbody>${S.tests.map(t=>`<tr><td>${vn(t.ngay)}</td><td>${esc((S.rates.find(r=>r.id===t.rate)||{}).ten)}</td><td>${esc(t.vitri)}</td><td class="n">${esc(t.kl)}</td><td class="n">${t.to}</td><td><select data-tkq="${t.id}" style="min-height:36px;border-radius:8px;border:1px solid var(--line);background:var(--bg2)">${['Chờ kết quả','Đạt','Không đạt'].map(x=>`<option ${x===t.kq?'selected':''}>${x}</option>`).join('')}</select></td></tr>`).join('')}</tbody></table></div>${S.tests.length?'':'<div class="empty">Chưa có mẫu.</div>'}</div>
+  <div class="card"><h2>Vật liệu đầu vào</h2>
+   <div class="grid g2"><label class="f">Tên vật liệu<input id="mTen" placeholder="Thép D16 CB400-V"></label><label class="f">Quy cách<input id="mQc"></label><label class="f">Khối lượng<input id="mKl" inputmode="decimal"></label><label class="f">Đơn vị<input id="mDv" value="tấn"></label><label class="f">Nguồn gốc, nhà cung cấp<input id="mNg"></label><label class="f">CO, CQ<select id="mCq"><option>Có CO, CQ</option><option>Thiếu CO</option><option>Thiếu CQ</option></select></label></div>
+   <button class="btn p" data-a="addMat">Thêm lô vật liệu</button>
+   <div class="scroll" style="margin-top:12px"><table class="stack"><thead><tr><th>Ngày</th><th>Vật liệu</th><th>KL</th><th>Nguồn gốc</th><th>CO, CQ</th><th>Kết quả</th></tr></thead><tbody>${S.mats.map(m=>`<tr><td>${vn(m.ngay)}</td><td>${esc(m.ten)} ${esc(m.qc)}</td><td class="n">${esc(m.kl)} ${esc(m.dv)}</td><td>${esc(m.ng)}</td><td>${esc(m.cq)}</td><td><select data-mkq="${m.id}" style="min-height:36px;border-radius:8px;border:1px solid var(--line);background:var(--bg2)">${['Chờ','Đạt','Không đạt'].map(x=>`<option ${x===m.kq?'selected':''}>${x}</option>`).join('')}</select></td></tr>`).join('')}</tbody></table></div></div>`;
+}
+function calcTN(){const r=S.rates.find(x=>x.id===$('#tRate').value);const kl=num($('#tKl').value);const n=Math.max(1,Math.ceil(kl/r.moi));$('#tOut').innerHTML=`Cần lấy <b style="color:var(--acc)">${n} tổ mẫu</b> <span class="mute">(mỗi ${fmt(r.moi)} ${esc(r.dv)} một tổ, tối thiểu 1 tổ · ${esc(r.nguon)})</span>`;return n}
+
+/* ---------- Dự án ---------- */
+function vDA(){const p=P();const fld=(k,l,ph='')=>`<label class="f">${l}<input data-p="${k}" value="${esc(p[k])}" placeholder="${ph}"></label>`;
+ const xl=location.protocol.startsWith('http')&&!location.hostname.includes('claude')?location.href.split('#')[0].replace(/index\.html.*$/,''):'https://nnnamgimini5.github.io/dao-giong-doc/xd18/';
+ return `<h1>Dự án và cài đặt</h1>
+ <div class="card"><h2>Thông tin công trình</h2><div class="grid g2">${fld('ten','Tên công trình')}${fld('hangmuc','Hạng mục')}${fld('diadiem','Địa điểm')}${fld('hd','Số hợp đồng thi công')}${fld('cdt','Chủ đầu tư')}${fld('tvgs','Đơn vị giám sát')}${fld('nt','Nhà thầu thi công')}${fld('ntp','Nhà thầu phụ (nếu có)')}</div></div>
+ <div class="card"><h2>Thành phần ký nghiệm thu (Điều 22 NĐ 207/2026)</h2><div class="grid g2">${fld('gsTen','Giám sát thi công: họ tên')}${fld('gsCv','Giám sát: chức vụ')}${fld('ktTen','Kỹ thuật nhà thầu: họ tên')}${fld('ktCv','Kỹ thuật nhà thầu: chức vụ')}${fld('ntpTen','Kỹ thuật nhà thầu phụ: họ tên')}${fld('ntpCv','Kỹ thuật nhà thầu phụ: chức vụ')}</div>
+ <div class="grid g2">${fld('pBB','Ký hiệu số biên bản','BBNT')}${fld('pYC','Ký hiệu số phiếu yêu cầu','YCNT')}<label class="f">Số bắt đầu<input data-p="start" type="number" min="1" value="${p.start}"></label></div></div>
+ <div class="card"><h2>Bản quyền</h2>${isPro()?`<p><span class="tag ok">Đã kích hoạt</span> ${esc(S.lic.email)}</p>`:`<p>Đang dùng <b>bản miễn phí</b>: nhật ký không giới hạn, xuất PDF ${FREE_LIMIT} biên bản đầu có chữ "Bản dùng thử".</p><p>Bản đầy đủ: <b>399.000 đồng/năm</b> hoặc <b>990.000 đồng trọn đời</b> cho một tài khoản email. Mua tại <a href="${SHOP_URL}" target="_blank" rel="noopener">Đạo Pro Apps</a> hoặc nhắn Zalo ${ZALO}.</p>`}
+ <div class="grid g2"><label class="f">Email đã mua<input id="lEmail" type="email" value="${esc(S.lic.email)}"></label><label class="f">Mã kích hoạt<input id="lCode" value="${esc(S.lic.code)}" placeholder="XD18-000000-0000"></label></div><button class="btn p" data-a="activate">Kích hoạt</button></div>
+ <div class="card"><h2>Dữ liệu</h2><p class="mute">Dữ liệu lưu trong trình duyệt của máy này. Sao lưu thường xuyên để chuyển máy hoặc gửi cho đồng nghiệp.</p><div class="btns"><button class="btn" data-a="backup">Sao lưu (.json)</button><label class="btn">Khôi phục<input type="file" id="fRestore" accept=".json,application/json" hidden></label><button class="btn" data-a="xlsx">Xuất Excel</button>${S.demo?'<button class="btn p" data-a="realStart">Bắt đầu dự án thật</button>':'<button class="btn" data-a="newProj" style="color:var(--bad)">Dự án mới (xóa dữ liệu)</button>'}</div></div>
+ <div class="card"><h2>Dùng trong Excel (add-in)</h2><p>Cùng ứng dụng này chạy được ngay trong Excel 2016 trở lên, Microsoft 365 và Excel trên web: ghi nhật ký, danh mục biên bản, vật tư, thí nghiệm thành các sheet trong sổ đang mở. Không cần cài tệp .exe.</p>
+ <ol style="padding-left:20px;font-size:15px"><li>Tải tệp <a href="${xl}manifest.xml" target="_blank" rel="noopener">manifest.xml</a>.</li><li>Excel: Trang đầu (Home) › Add-in › Thêm add-in khác › My Add-ins › Upload My Add-in, chọn tệp vừa tải.</li><li>Add-in mở ở khung bên phải. Lần sau vào Trang đầu › Add-in, chọn <b>Nhật ký & Nghiệm thu Đạo Pro</b>.</li><li>Nút xuất Excel (góc trên) ghi các sheet NhatKy, DanhMucBBNT vào sổ đang mở; dữ liệu dự án lưu kèm trong sổ, gửi sổ cho người khác là mở lại được.</li></ol>
+ <p class="mute">Bản web dùng trên điện thoại: <a href="${xl}" target="_blank" rel="noopener">${esc(xl)}</a></p></div>
+ <div class="card"><h2>Cập nhật</h2><p>Phiên bản ${VER} · ${VER_DATE}. <button class="btn s" data-a="upd">Kiểm tra cập nhật</button></p><p class="mute" id="updOut"></p></div>`}
+
+/* ---------- AI ---------- */
+let sampler;async function ai(prompt){
+  if(sampler===undefined){try{sampler=window.claude?await Promise.race([claude.use('sample'),new Promise(r=>setTimeout(()=>r(null),5000))]):null}catch(e){sampler=null}}
+  if(!sampler){toast('Trợ lý AI chỉ có khi mở trên Claude. Đã điền nội dung mẫu.');return null}
+  try{toast('AI đang viết…');const r=await sampler(prompt,{modelTier:'quick'});return (r.text||'').trim()}catch(e){toast(e.code==='rate_limited'?'AI đang bận, thử lại sau ít phút':'AI chưa trả lời được');return null}
+}
+
+/* ---------- Excel add-in ---------- */
+async function toExcelBook(){
+  try{await Excel.run(async ctx=>{const wb=ctx.workbook;
+    const put=async(name,rows)=>{let ws=wb.worksheets.getItemOrNullObject(name);await ctx.sync();if(ws.isNullObject)ws=wb.worksheets.add(name);ws.getRange().clear();const n=rows[0].length;const col=String.fromCharCode(64+n);const r=ws.getRange(`A1:${col}${rows.length}`);r.values=rows.map(x=>x.map(v=>v??''));ws.getRange(`A1:${col}1`).format.font.bold=true;ws.getRange(`A1:${col}1`).format.fill.color='#FF7A1A';ws.getRange(`A1:${col}1`).format.font.color='#FFFFFF';r.format.autofitColumns();};
+    await put('DanhMucBBNT',[['Số BB','Công việc','Vị trí','Khối lượng','Đơn vị','Ngày YC','Ngày NT','Kết luận'],...[...S.bbs].sort((a,b)=>a.so-b.so).map(b=>[soBB(b),b.ten,b.vitri,b.kl,b.dvt,vn(b.ngayYC),vn(b.ngayNT),b.kl2])]);
+    await put('NhatKy',[['Ngày','Sáng','Chiều','Nhân công','Công việc','Vị trí','Khối lượng','Đơn vị','YCNT'],...[...S.days].sort((a,b)=>a.date.localeCompare(b.date)).flatMap(d=>d.works.map(w=>[vn(d.date),d.am,d.pm,d.labor,w.ten,w.vitri,w.kl,w.dvt,w.ycnt?'Có':'']))]);
+    let h=wb.worksheets.getItemOrNullObject('_DaoPro');await ctx.sync();if(h.isNullObject){h=wb.worksheets.add('_DaoPro');h.visibility='Hidden'}
+    const js=JSON.stringify({...S,days:S.days});const parts=js.match(/.{1,30000}/gs)||[''];h.getRange().clear();h.getRange(`A1:A${parts.length}`).values=parts.map(x=>[x]);
+    await ctx.sync()});toast('Đã ghi vào sổ Excel đang mở')}catch(e){toast('Chưa ghi được vào Excel: '+e.message)}
+}
+async function fromExcelBook(){try{await Excel.run(async ctx=>{const h=ctx.workbook.worksheets.getItemOrNullObject('_DaoPro');await ctx.sync();if(h.isNullObject)return;const u=h.getUsedRange();u.load('values');await ctx.sync();const js=u.values.map(r=>r[0]).join('');const x=JSON.parse(js);if(x&&x.proj){S=x;save();render();toast('Đã mở dữ liệu dự án trong sổ Excel')}})}catch(e){}}
+if(/host=excel/.test(location.search)){const s=document.createElement('script');s.src='https://appsforoffice.microsoft.com/lib/1/hosted/office.js';s.onload=()=>Office.onReady(i=>{if(i.host===Office.HostType.Excel){document.body.classList.add('inxl');toast('Đang chạy trong Excel');fromExcelBook()}});document.head.appendChild(s)}
+
+/* ---------- nhạc nền ---------- */
+let ac=null,mOn=false,mT;function music(){if(mOn){mOn=false;clearInterval(mT);ac&&ac.suspend();toast('Đã tắt nhạc nền');return}
+ try{ac=ac||new AudioContext();ac.resume();mOn=true;const notes=[261.6,329.6,392,440,392,329.6,293.7,349.2];let i=0;const g=ac.createGain();g.gain.value=.05;g.connect(ac.destination);
+ const beat=()=>{const o=ac.createOscillator(),e=ac.createGain();o.type='triangle';o.frequency.value=notes[i++%notes.length];e.gain.setValueAtTime(.0001,ac.currentTime);e.gain.exponentialRampToValueAtTime(1,ac.currentTime+.02);e.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+.42);o.connect(e).connect(g);o.start();o.stop(ac.currentTime+.45)};beat();mT=setInterval(beat,460);toast('Đã bật nhạc nền nhẹ')}catch(e){toast('Trình duyệt không phát được nhạc')}}
+
+/* ---------- sự kiện ---------- */
+function close(){$('#modal').classList.remove('on');$('#sheet').innerHTML='';editing=null;bbCur=null}
+async function preview(html){const pv=$('#pv');const w=pv.clientWidth-24;pv.innerHTML=`<div class="prev">${html}</div>`;const a=pv.querySelector('.a4');const k=Math.min(1,w/794);a.style.transform=`scale(${k})`;a.parentElement.style.height=(1123*k+24)+'px'}
+const act={
+ newDay:()=>openDay(null), editDay:e=>openDay(e.dataset.id), close,
+ addW:()=>{readDay();editing.works.push({id:uid(),loai:'khac',ten:LIB.khac[0],vitri:'',kl:'',dvt:'',banve:'',ycnt:false});$('#sheet').innerHTML=dayForm(editing);drawPh()},
+ delW:e=>{readDay();editing.works=editing.works.filter(w=>w.id!==e.dataset.id);$('#sheet').innerHTML=dayForm(editing);drawPh()},
+ delPh:async e=>{editing.photos=editing.photos.filter(k=>k!==e.dataset.id);try{await idb.del(e.dataset.id)}catch(x){}drawPh()},
+ saveDay:()=>{readDay();const dt=editing.date;const i=S.days.findIndex(x=>x.id===editing.id);if(S.days.some(x=>x.date===dt&&x.id!==editing.id)){toast('Ngày này đã có nhật ký');return}if(i<0)S.days.push(editing);else S.days[i]=editing;syncBB();close();render();toast('Đã lưu nhật ký '+vn(dt))},
+ delDay:()=>{const b=$('[data-a=delDay]');if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent='Bấm lần nữa để xóa';return}S.days=S.days.filter(x=>x.id!==editing.id);syncBB();close();render();toast('Đã xóa ngày')},
+ aiDay:async()=>{readDay();const t=await ai(`Bạn là kỹ sư giám sát thi công tại Việt Nam. Viết lại phần "Sự cố, phát sinh" và "Kiến nghị của giám sát" cho nhật ký thi công ngày ${vn(editing.date)} thật ngắn gọn, đúng văn phong hồ sơ xây dựng, không bịa thêm sự việc. Dữ liệu: ${JSON.stringify({thoitiet:[editing.am,editing.pm],nhancong:editing.labor,congviec:editing.works.map(w=>w.ten+' '+w.vitri+' '+w.kl+' '+w.dvt),suco:editing.suco,kienNghiGS:editing.knGS})}. Trả về đúng 2 dòng: dòng 1 bắt đầu "SỰ CỐ:", dòng 2 bắt đầu "KIẾN NGHỊ:".`);if(!t)return;const a=t.match(/SỰ CỐ:\s*(.*)/i),b=t.match(/KIẾN NGHỊ:\s*(.*)/i);if(a)$('#fSuco').value=a[1];if(b)$('#fKnGS').value=b[1];toast('AI đã viết, anh chị kiểm tra lại')},
+ editBB:e=>openBB(e.dataset.id),
+ mauDg:()=>{readBB();$('#bDg').value=mauDg(bbCur);if(!$('#bTn').value&&bbCur.loai==='bt')$('#bTn').value='Phiếu lấy mẫu bê tông, kết quả nén mẫu 28 ngày bổ sung sau'},
+ aiBB:async()=>{readBB();const t=await ai(`Bạn là kỹ sư tư vấn giám sát xây dựng ở Việt Nam. Viết mục "Đánh giá công việc đã thực hiện" (3–5 câu) cho biên bản nghiệm thu công việc theo Điều 22 Nghị định 207/2026/NĐ-CP. Chỉ dùng dữ liệu sau, không bịa số liệu đo: công việc ${bbCur.ten}; vị trí ${bbCur.vitri}; khối lượng ${bbCur.kl} ${bbCur.dvt}; bản vẽ ${bbCur.banve}; tiêu chuẩn ${bbCur.tc}; nội dung kiểm tra ${(LIB[bbCur.loai]||LIB.khac)[2]}; kết quả thí nghiệm ${bbCur.tn||'chưa có'}; kết luận dự kiến ${bbCur.kl2}. Viết liền một đoạn, văn phong hồ sơ.`);if(t)$('#bDg').value=t},
+ saveBB:()=>{readBB();save();toast('Đã lưu '+soBB(bbCur));render()},
+ viewYC:()=>{readBB();preview(formYC(bbCur))}, viewBB:()=>{readBB();preview(formBB(bbCur))},
+ pdfOne:()=>{readBB();save();if(!limitList([bbCur]).length)return;toPDF([formYC(bbCur),formBB(bbCur)],soBB(bbCur)+'.pdf')},
+ pdfBB:()=>{$('#sheet').innerHTML=`<header><h3>Xuất PDF hàng loạt</h3><button class="btn s" data-a="close">Đóng</button></header>
+   <div class="grid g2"><label class="f">Lọc theo<select id="xBy"><option value="so">Khoảng số biên bản</option><option value="ngay">Khoảng ngày nghiệm thu</option></select></label><label class="f">Mẫu<select id="xMau"><option value="2">Phiếu yêu cầu + Biên bản</option><option value="bb">Chỉ biên bản</option><option value="yc">Chỉ phiếu yêu cầu</option></select></label>
+   <label class="f">Từ số<input id="xA" type="number" value="${S.proj.start}"></label><label class="f">Đến số<input id="xB" type="number" value="${S.proj.start+S.bbs.length-1}"></label>
+   <label class="f">Từ ngày<input id="xD1" type="date" value="${addDays(today(),-30)}"></label><label class="f">Đến ngày<input id="xD2" type="date" value="${today()}"></label></div><button class="btn p" data-a="doPdf">Tạo PDF</button>`;$('#modal').classList.add('on')},
+ doPdf:()=>{const by=$('#xBy').value,m=$('#xMau').value;let l=[...S.bbs].sort((a,b)=>a.so-b.so);l=by==='so'?l.filter(b=>b.so>=num($('#xA').value)&&b.so<=num($('#xB').value)):l.filter(b=>{const d=b.ngayNT||b.ngayYC;return d>=$('#xD1').value&&d<=$('#xD2').value});l=limitList(l);if(!l.length){toast('Không có biên bản trong khoảng đã chọn');return}
+   const h=l.flatMap(b=>m==='2'?[formYC(b),formBB(b)]:m==='bb'?[formBB(b)]:[formYC(b)]);close();toPDF(h,'Bien-ban-nghiem-thu_'+today()+'.pdf')},
+ pdfDM:()=>{const l=[...S.bbs].sort((a,b)=>a.so-b.so);const pages=[];for(let i=0;i<l.length;i+=22)pages.push(formDM(l.slice(i,i+22)));toPDF(pages.length?pages:[formDM([])],'Danh-muc-BBNT_'+today()+'.pdf')},
+ pdfNK:async()=>{const l=[...S.days].sort((a,b)=>a.date.localeCompare(b.date));const h=[];for(const d of l)h.push(await formNK(d));toPDF(h,'Nhat-ky-thi-cong_'+today()+'.pdf')},
+ addTN:()=>{const n=calcTN();S.tests.unshift({id:uid(),ngay:$('#tNg').value||today(),rate:$('#tRate').value,vitri:$('#tVt').value,kl:$('#tKl').value,to:n,kq:'Chờ kết quả'});save();render();toast('Đã ghi '+n+' tổ mẫu')},
+ addMat:()=>{if(!$('#mTen').value.trim()){toast('Nhập tên vật liệu');return}S.mats.unshift({id:uid(),ngay:today(),ten:$('#mTen').value,qc:$('#mQc').value,kl:$('#mKl').value,dv:$('#mDv').value,ng:$('#mNg').value,cq:$('#mCq').value,kq:'Chờ'});save();render();toast('Đã thêm lô vật liệu')},
+ activate:()=>{S.lic={email:$('#lEmail').value.trim(),code:$('#lCode').value.trim().toUpperCase()};save();if(isPro()){toast('Kích hoạt thành công');render()}else toast('Mã chưa đúng với email này. Nhắn Zalo '+ZALO+' để được hỗ trợ')},
+ backup:()=>saveFile('XD18_saoluu_'+today()+'.json',new Blob([JSON.stringify(S)],{type:'application/json'})),
+ xlsx:()=>exportExcel(),
+ realStart:b=>{if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent='Bấm lần nữa: xóa dữ liệu mẫu';return}resetProj()},
+ newProj:b=>{if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent='Đã sao lưu chưa? Bấm lần nữa để xóa';return}resetProj()},
+ _r:()=>{const lic=S.lic;S={demo:false,proj:{ten:'',hangmuc:'',diadiem:'',cdt:'',tvgs:'',nt:'',ntp:'',hd:'',gsTen:'',gsCv:'Kỹ sư giám sát thi công',ktTen:'',ktCv:'Cán bộ kỹ thuật thi công',ntpTen:'',ntpCv:'',pBB:'BBNT',pYC:'YCNT',start:1},days:[],bbs:[],mats:[],tests:[],rates:RATE0,lic};save();render();toast('Đã sẵn sàng. Nhập thông tin công trình.')},
+ upd:async()=>{const o=$('#updOut');try{const r=await fetch('https://nnnamgimini5.github.io/dao-giong-doc/xd18/version.json',{cache:'no-store'});const j=await r.json();o.textContent=j.version===VER?'Anh chị đang dùng bản mới nhất.':`Có bản mới ${j.version}: ${j.note}. Tải lại trang để cập nhật.`}catch(e){o.textContent='Bản trên Claude tự cập nhật khi Đạo Pro phát hành. Bản Excel và web tự lấy bản mới khi mở lại.'}}
+};
+document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t)return;const f=act[t.dataset.a];if(f){e.preventDefault();f(t)}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('.it[data-a]'))e.target.click();if(e.key==='Escape'&&$('#modal').classList.contains('on'))close()});
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')close()});
+document.addEventListener('input',e=>{const t=e.target;
+ if(t.id==='qNK'){window._qNK=t.value;const pos=t.selectionStart;render();const n=$('#qNK');n.focus();n.setSelectionRange(pos,pos)}
+ if(t.id==='fQ'){window._fBB={...(window._fBB||{st:''}),q:t.value};const pos=t.selectionStart;render();const n=$('#fQ');n.focus();n.setSelectionRange(pos,pos)}
+ if(t.dataset.p){S.proj[t.dataset.p]=t.dataset.p==='start'?Math.max(1,parseInt(t.value)||1):t.value;if(t.dataset.p==='start')S.bbs.sort((a,b)=>a.so-b.so).forEach((b,i)=>b.so=S.proj.start+i);save();$('#projName').textContent=S.proj.ten}
+ if(t.id==='tKl')calcTN();
+ if(t.dataset.rate){const r=S.rates.find(x=>x.id===t.dataset.rate);r.moi=Math.max(1,num(t.value));save();calcTN()}
+});
+document.addEventListener('change',async e=>{const t=e.target;
+ if(t.id==='fSt'){window._fBB={...(window._fBB||{q:''}),st:t.value};render()}
+ if(t.id==='tRate')calcTN();
+ if(t.dataset.tkq){S.tests.find(x=>x.id===t.dataset.tkq).kq=t.value;save();toast('Đã cập nhật kết quả')}
+ if(t.dataset.mkq){S.mats.find(x=>x.id===t.dataset.mkq).kq=t.value;save();toast('Đã cập nhật')}
+ if(t.id==='fPh'){for(const f of t.files){const k='p'+uid();try{await idb.put(k,await shrink(f));editing.photos.push(k)}catch(x){toast('Không lưu được ảnh')}}drawPh()}
+ if(t.id==='fRestore'&&t.files[0]){try{const x=JSON.parse(await t.files[0].text());if(!x.proj)throw 0;S=x;S.rates=S.rates||RATE0;S.lic=S.lic||{email:'',code:''};save();render();toast('Đã khôi phục dữ liệu')}catch(x){toast('Tệp sao lưu không hợp lệ')}}
+ if(t.dataset.k==='loai'){const r=t.closest('.wrow');const dv={thep:'tấn',bt:'m³',lot:'m³',dat:'m³',vk:'m²',xay:'m³',trat:'m²',lat:'m²',op:'m²',son:'m²',ct:'m²',coc:'m',nuoc:'m',dien:'m'}[t.value];if(dv)r.querySelector('[data-k=dvt]').value=dv}
+});
+$('#btnMusic').onclick=music;$('#btnExcel').onclick=exportExcel;
+window.addEventListener('hashchange',route);
+function resetProj(){act._r()}
+syncBB();
+if(S.demo&&S.bbs.every(b=>b.kl2==='Chờ')){S.bbs.slice(0,2).forEach(b=>{b.kl2='Đạt';b.ngayNT=b.ngayYC;b.gioNT='8 giờ 00 – 9 giờ 00';b.dg=mauDg(b)});save()}
+route();
+if(cur==='vat-tu')calcTN();
+new MutationObserver(()=>{if($('#tOut')&&!$('#tOut').textContent)calcTN();for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe($('#view'),{childList:true,subtree:true});
+}
+</script>
+</body>
+</html>
