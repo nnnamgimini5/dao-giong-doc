@@ -1,6 +1,6 @@
 {
   "name": "Đạo pro tạo giọng đọc tùy chỉnh",
-  "version": "2.4.0",
-  "releasedAt": "2026-12-04",
-  "notes": "Cài app lên màn hình điện thoại (như game cờ tướng), mở được khi mất mạng. Thêm tab Nhân bản giọng: ghi âm hoặc tải file mẫu, lưu nhiều giọng, đọc chữ bất kỳ bằng giọng đã nhân bản (miễn phí qua Hugging Face), tải mp3 hoặc wav. Thêm đồng bộ GitHub: đẩy lên và kéo về giọng nhân bản, giọng yêu thích, kịch bản. Bỏ khung ảnh đại diện. Bản 2.3.0: Trợ lý AI ở tab Kịch bản (soạn kịch bản, chia câu qua RevidAPI)."
+  "version": "2.5.0",
+  "releasedAt": "2026-12-10",
+  "notes": "Cài app lên màn hình điện thoại (như game cờ tướng), mở được khi mất mạng. Tab Nhân bản giọng làm mới: ghi âm hoặc tải file mẫu, lưu nhiều giọng, đổi được máy chủ Hugging Face, đoạn dài tự chia rồi ghép, tải mp3 hoặc wav, tùy chọn Trợ lý AI viết số và ngày thành chữ, xác nhận quyền dùng giọng. Thêm đồng bộ GitHub: đẩy lên và kéo về giọng nhân bản, giọng yêu thích, kịch bản. Bỏ khung ảnh đại diện. Có sẵn từ trước: Trợ lý AI ở tab Kịch bản, giọng Piper miễn phí trong trình duyệt, chỉnh tốc độ, cao độ, âm lượng, kịch bản nhiều dòng, giọng yêu thích."
 }

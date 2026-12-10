@@ -368,6 +368,15 @@
     return 'Lỗi: ' + s;
   }
 
+  /* Trợ lý AI (máy chủ /api/ai): viết số, ngày, đơn vị thành chữ. Lỗi thì giữ nguyên văn bản. */
+  async function normalize(text) {
+    var r = await fetch('/api/ai', { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ mode: 'split', text: text }) });
+    var j = await r.json().catch(function () { return {}; });
+    if (!r.ok || !j.text) throw new Error(j.error || 'AI lỗi');
+    return String(j.text).trim();
+  }
+
   function splitText(text) {
     var sents = (window.DaoTTS && window.DaoTTS.splitSentences) ? window.DaoTTS.splitSentences(text)
       : String(text).split(/(?<=[.!?…])\s+|\n+/).map(function (s) { return s.trim(); }).filter(Boolean);
@@ -425,12 +434,18 @@
       if (!v) { status('clone-gen-status', 'Hãy tạo hoặc chọn giọng ở bước 1 và 2.', 'warn'); return; }
       sample = v.blob; refText = v.refText;
     }
+    if (!$('clone-consent').checked) { status('clone-gen-status', 'Hãy tích ô xác nhận chủ giọng đã đồng ý, ngay phía trên nút đọc.', 'warn'); return; }
     var speed = parseFloat($('clone-speed').value) || 1;
     var btn = $('btn-clone-gen');
     st.busy = true; st.cancel = false; btn.textContent = '⏹️ Dừng';
     $('btn-clone-dl').disabled = true; $('btn-clone-dl-mp3').disabled = true;
     try {
       var m = st.map || await probe();
+      if ($('clone-norm').checked) {
+        status('clone-gen-status', 'Trợ lý AI đang viết số, ngày thành chữ...', 'busy');
+        try { text = await normalize(text); }
+        catch (e) { status('clone-gen-status', 'Trợ lý AI không chạy được, đọc nguyên văn.', 'warn'); }
+      }
       var parts = splitText(text), pcms = [], total = 0, gap = new Float32Array(Math.floor(RATE * 0.25));
       for (var i = 0; i < parts.length; i++) {
         if (st.cancel) throw new Error('Đã dừng.');

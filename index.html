@@ -40,7 +40,7 @@
       <button type="button" id="btn-check-update" class="btn-header" title="Kiểm tra phiên bản mới và làm mới ứng dụng">
         <span aria-hidden="true">🔄</span>
         <span class="btn-label">Cập nhật</span>
-        <span id="app-version-badge" class="version-badge">v2.4.0</span>
+        <span id="app-version-badge" class="version-badge">v2.5.0</span>
       </button>
     </div>
   </header>
@@ -159,6 +159,8 @@
           <div class="slider-head"><label for="clone-speed">Tốc độ</label><output id="clone-speed-val" for="clone-speed">1</output></div>
           <input type="range" id="clone-speed" class="slider" min="0.6" max="1.5" step="0.05" value="1">
         </div>
+        <label class="check-row"><input type="checkbox" id="clone-norm" checked> Dùng Trợ lý AI viết số, ngày, đơn vị thành chữ trước khi đọc (tốn một ít credit)</label>
+        <label class="check-row"><input type="checkbox" id="clone-consent"> Tôi là chủ giọng mẫu này hoặc đã được chủ giọng đồng ý cho nhân bản. Tôi chỉ dùng cá nhân, phi thương mại.</label>
         <button type="button" id="btn-clone-gen" class="btn btn-primary btn-big">🧬 Đọc bằng giọng nhân bản</button>
         <div id="clone-progress" class="progress" hidden><div id="clone-progress-bar" class="progress-bar"></div></div>
         <p id="clone-gen-status" class="status" role="status" aria-live="polite"></p>
@@ -242,7 +244,7 @@
       <div class="card">
         <h3>Giới hạn cần biết</h3>
         <ul class="plain-list">
-          <li>Nhân bản giọng chạy trên máy chủ miễn phí của Hugging Face: cần mạng, có lúc phải chờ hàng đợi hoặc hết lượt GPU; file mẫu được gửi lên máy chủ đó để xử lý.</li>
+          <li>Nhân bản giọng chạy trên máy chủ miễn phí của Hugging Face: cần mạng, có lúc phải chờ hàng đợi hoặc hết lượt GPU; file mẫu được gửi lên máy chủ đó để xử lý. Chỉ dùng cá nhân, phi thương mại, và chỉ nhân bản giọng của chính anh hoặc người đã đồng ý.</li>
           <li>"Đẩy lên" làm GitHub giống hệt máy này. "Kéo về" chỉ thêm cái còn thiếu, không xóa gì trên máy.</li>
           <li>Chất lượng giọng Piper tốt nhưng chưa bằng dịch vụ trả phí như MiniMax.</li>
           <li>Cao độ chỉnh bằng xử lý âm thanh, nên chỉnh nhẹ (±3 nửa cung) sẽ tự nhiên nhất.</li>

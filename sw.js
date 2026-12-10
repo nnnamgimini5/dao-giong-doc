@@ -1,7 +1,7 @@
 /* Giọng đọc Đạo Pro: lưu vỏ app để mở được khi mất mạng.
    Trang, JS, CSS luôn lấy bản mới từ mạng trước; mất mạng mới dùng bản đã lưu.
    Không đụng tới /co-tuong/, /vd13/ (có service worker riêng), /api/ và mô hình giọng (app tự lưu). */
-const V = 'gd-2.4.0';
+const V = 'gd-2.5.0';
 const CORE = ['/', '/index.html', '/app.js', '/ai.js', '/clone.js', '/sync.js', '/pwa.js', '/style.css', '/extra.css',
   '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/apple-touch-icon.png'];
 

@@ -16,3 +16,5 @@ details.card[open]>summary::after{transform:rotate(180deg)}
   .tab-bar .nav-tab{font-size:12px;padding:0 2px}
   .tab-bar .tab-name{white-space:nowrap}
 }
+.check-row{display:flex;gap:10px;align-items:flex-start;margin:12px 0 0;font-size:15px;line-height:1.45;cursor:pointer}
+.check-row input{width:20px;height:20px;flex:0 0 auto;margin-top:2px;accent-color:var(--violet)}
